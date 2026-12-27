@@ -1,0 +1,13 @@
+# 仅上传站点静态文件，排除部署配置与本地开发工具
+.wrangler/
+.git/
+.gitignore
+.assetsignore
+wrangler.jsonc
+serve.mjs
+cdp_*.mjs
+smoke.mjs
+tests/
+dev.vars
+dev.vars.*
+node_modules/

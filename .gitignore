@@ -1,0 +1,8 @@
+# Cloudflare Wrangler 本地状态与依赖
+.wrangler/
+node_modules/
+dev.vars
+dev.vars.*
+*.log
+.DS_Store
+Thumbs.db

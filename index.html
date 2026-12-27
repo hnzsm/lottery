@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>彩票助手 · 网页版</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">彩票助手 <span class="badge">网页版</span></div>
+    <div class="game-switch" id="gameSwitch">
+      <button class="gbtn active" data-game="ssq">双色球</button>
+      <button class="gbtn" data-game="dlt">大乐透</button>
+    </div>
+  </header>
+
+  <div id="loading" class="loading">历史数据加载中…</div>
+
+  <main>
+    <!-- ============ 首页 ============ -->
+    <section class="view active" id="view-home">
+      <div class="card">
+        <div class="card-title">最新开奖 <span class="muted" id="homeUpdated"></span></div>
+        <div id="latestBox" class="latest-box">—</div>
+      </div>
+      <div class="card">
+        <div class="card-title">数据概览</div>
+        <div class="stat-line"><span>历史期数</span><b id="homeCount">—</b></div>
+        <div class="stat-line"><span>数据更新</span><b id="homeDate">—</b></div>
+      </div>
+      <div class="quick">
+        <button class="qbtn" data-go="check">查历史中奖</button>
+        <button class="qbtn primary" data-go="pick">去选号</button>
+      </div>
+      <p class="tip">数据来自本地 <code>data/*.json</code>，与小程序同源。</p>
+    </section>
+
+    <!-- ============ 选号 ============ -->
+    <section class="view" id="view-pick">
+      <div class="card">
+        <div class="card-title">限定条件</div>
+        <div class="grid2">
+          <label>主区杀号<input type="text" id="mainKill" placeholder="空格分隔，如 03 11 25"></label>
+          <label>主区胆号<input type="text" id="mainDan" placeholder="必选号码"></label>
+          <label>后区杀号<input type="text" id="backKill" placeholder="空格分隔"></label>
+          <label>后区胆号<input type="text" id="backDan" placeholder="必选号码"></label>
+          <label>和值下限<input type="number" id="sumMin" placeholder="不限制"></label>
+          <label>和值上限<input type="number" id="sumMax" placeholder="不限制"></label>
+        </div>
+        <div class="opt-row"><label>注数</label>
+          <button class="step" id="numSetsMinus">−</button><b id="numSetsVal">5</b><button class="step" id="numSetsPlus">+</button>
+        </div>
+
+        <div class="subtitle">奇偶比 <span class="muted">（可多选，命中任一）</span></div>
+        <div class="chips" id="oeChips"></div>
+        <div class="subtitle">大小比 <span class="muted" id="bsHint"></span></div>
+        <div class="chips" id="bsChips"></div>
+        <div class="subtitle">连号组数 <span class="muted">（精确，可多选）</span></div>
+        <div class="chips" id="consecChips"></div>
+        <div class="subtitle">三分区「至少 N 个」 <span class="muted" id="zoneHint"></span></div>
+        <div class="zone-row" id="zoneRow"></div>
+
+        <div class="actions">
+          <button class="btn primary" id="genBtn">生成号码</button>
+          <button class="btn ghost" id="resetCfgBtn">恢复默认</button>
+        </div>
+        <div class="error" id="pickError"></div>
+      </div>
+
+      <div class="card" id="resultCard" style="display:none">
+        <div class="card-title">生成结果 <span class="muted" id="resultMeta"></span></div>
+        <div id="resultList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">走势统计 <span class="muted">点击标签查看柱状图（最近 10 期）</span></div>
+        <div class="trend-links">
+          <button class="tlink" data-stat="sum">和值走势</button>
+          <button class="tlink" data-stat="oe">奇偶比</button>
+          <button class="tlink" data-stat="bs">大小比</button>
+          <button class="tlink" data-stat="consec">连号</button>
+          <button class="tlink" data-stat="zone">三分区比</button>
+          <button class="tlink" data-stat="dist">号码分布</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 走势图 ============ -->
+    <section class="view" id="view-chart">
+      <div class="card">
+        <div class="card-title">开奖走势 <span class="muted" id="chartMeta"></span></div>
+        <div class="chart-toolbar">
+          <div class="chart-periods" id="chartPeriods">
+            <button data-n="30">30期</button>
+            <button data-n="50">50期</button>
+            <button data-n="100">100期</button>
+          </div>
+          <div class="chart-marks" id="chartMarks">
+            <label><input type="checkbox" data-mark="repeat" checked> 重号</label>
+            <label><input type="checkbox" data-mark="chain" checked> 连号</label>
+            <label><input type="checkbox" data-mark="neighbor" checked> 斜连号</label>
+          </div>
+          <button class="btn ghost sim-clear" id="simClear">清空模拟</button>
+        </div>
+        <div class="chart-scroll" id="chartScroll"><div id="chartTable"></div></div>
+        <div class="sim-summary" id="simSummary"></div>
+        <div class="legend chart-legend">
+          <span><i class="lg-hit"></i>开奖号</span>
+          <span><i class="lg-mark-repeat"></i>重号</span>
+          <span><i class="lg-mark-chain"></i>连号</span>
+          <span><i class="lg-mark-neighbor"></i>斜连号</span>
+          <span><i class="lg-far"></i>长遗漏</span>
+        </div>
+        <p class="tip">格内数字为遗漏值（距上次开出期数），圆底为当期开奖号。左右滑动查看全部号码。</p>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>走势统计 <span class="muted" id="chartStatMeta"></span></span>
+          <div class="stat-periods" id="chartStatPeriods"><button data-n="50">50期</button><button data-n="100">100期</button></div>
+        </div>
+        <div id="chartStats"></div>
+        <div class="ratio-section">
+          <div class="subtitle">比值走势 <span class="muted" id="ratioMeta"></span></div>
+          <div id="ratioCharts"></div>
+          <p class="tip">横轴为期号、纵轴为比值；格内橙色为当期比值，灰色为遗漏值，折线连接相邻期落点。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 查历史 ============ -->
+    <section class="view" id="view-check">
+      <div class="card">
+        <div class="card-title">输入一注号码，比对历史中奖</div>
+        <div class="subtitle" id="checkMainLabel">主区</div>
+        <div class="ball-inputs" id="checkMain"></div>
+        <div class="subtitle" id="checkBackLabel">后区</div>
+        <div class="ball-inputs" id="checkBack"></div>
+        <div class="actions">
+          <button class="btn primary" id="checkBtn">查询</button>
+          <button class="btn ghost" id="checkRandom">随机填充</button>
+          <button class="btn ghost" id="checkClear">清空</button>
+        </div>
+        <div class="error" id="checkError"></div>
+      </div>
+      <div class="card" id="checkResult" style="display:none">
+        <div class="card-title">查询结果</div>
+        <p id="checkSummary" class="summary"></p>
+        <table class="tier-table"><thead><tr><th>奖级</th><th>奖金</th><th>命中次数</th></tr></thead><tbody id="checkTiers"></tbody></table>
+        <div id="checkHits"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">历史一等奖列表 <span class="muted" id="fpMeta"></span></div>
+        <div id="firstPrizeList"></div>
+        <button class="btn ghost fp-more" id="fpMore" style="display:none">查看更多</button>
+      </div>
+    </section>
+
+    <!-- ============ 我的 ============ -->
+    <section class="view" id="view-mine">
+      <div class="card">
+        <div class="card-title">我的号码 <span class="muted" id="mineCount"></span></div>
+        <div id="mineList"></div>
+        <div class="actions">
+          <button class="btn primary" id="addBtn">+ 自定义添加</button>
+          <button class="btn ghost" id="mineClear">清空全部</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab active" data-view="home">首页</button>
+    <button class="tab" data-view="pick">选号</button>
+    <button class="tab" data-view="chart">走势图</button>
+    <button class="tab" data-view="check">查历史</button>
+    <button class="tab" data-view="mine">我的</button>
+  </nav>
+</div>
+
+<!-- ============ 弹层 ============ -->
+<div class="modal mask" id="modal" style="display:none">
+  <div class="dialog">
+    <div class="dialog-head"><h3 id="modalTitle">统计</h3><button class="close" id="modalClose">×</button></div>
+    <div class="dialog-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- 号码详情弹层（查历史中奖） -->
+<div class="modal mask" id="detailModal" style="display:none">
+  <div class="dialog">
+    <div class="dialog-head"><h3>历史中奖详情</h3><button class="close" id="detailClose">×</button></div>
+    <div class="dialog-body" id="detailBody"></div>
+  </div>
+</div>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

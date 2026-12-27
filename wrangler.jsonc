@@ -1,0 +1,9 @@
+{
+  // Cloudflare Workers Static Assets：当前目录即站点根目录
+  // 部署命令：npx wrangler deploy（无需任何额外参数）
+  "name": "lottery",
+  "compatibility_date": "2026-12-27",
+  "assets": {
+    "directory": "."
+  }
+}
